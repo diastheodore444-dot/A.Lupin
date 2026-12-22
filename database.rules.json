@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "users": { "$uid": {
+      ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid",
+      "save": { ".validate": "newData.hasChildren(['at', 'json'])", "at": { ".validate": "newData.isNumber()" }, "json": { ".validate": "newData.isString() && newData.val().length < 500000" }, "$x": { ".validate": false } },
+      "$x": { ".validate": false }
+    } },
+    "boards": { "$board": { ".validate": "$board === 'daily' || $board === 'weekly' || $board === 'fame'", "$key": { ".read": true, ".indexOn": ["s"], "$uid": {
+      ".write": "auth != null && auth.uid === $uid && (!newData.exists() || !data.exists() || newData.child('s').val() >= data.child('s').val())",
+      ".validate": "$key.length < 16 && newData.hasChildren(['n', 's', 't'])",
+      "n": { ".validate": "newData.isString() && newData.val().matches(/^[^<>&\"]{1,16}$/)" }, "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000000" }, "t": { ".validate": "newData.val() === now" }, "$x": { ".validate": false }
+    } } } },
+    "rooms": { "$code": {
+      ".read": "auth != null", ".validate": "$code.matches(/^[A-Z]{4}$/)",
+      ".write": "auth != null && !newData.exists() && data.child('meta/h').val() === auth.uid",
+      "meta": { ".write": "auth != null && (!data.exists() || data.child('h').val() === auth.uid || !data.parent().child('p').child(data.child('h').val()).exists())", ".validate": "newData.hasChildren(['h', 't'])", "h": { ".validate": "newData.val() === auth.uid || root.child('rooms').child($code).child('p').child(newData.val()).exists()" }, "t": { ".validate": "newData.isNumber()" }, "$x": { ".validate": false } },
+      "p": { "$uid": { ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && root.child('rooms').child($code).child('meta/h').val() === auth.uid))", ".validate": "newData.hasChildren(['n', 'l', 't'])", "n": { ".validate": "newData.isString() && newData.val().matches(/^[^<>&\"]{1,16}$/)" }, "l": { ".validate": "newData.isString() && newData.val().length < 700" }, "t": { ".validate": "newData.isNumber()" }, "$x": { ".validate": false } } },
+      "s": { "$uid": { ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && root.child('rooms').child($code).child('meta/h').val() === auth.uid))", ".validate": "newData.isString() && newData.val().length < 80" } },
+      "sc": { "$uid": { ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && root.child('rooms').child($code).child('meta/h').val() === auth.uid))", "v": { ".validate": "newData.isNumber()" }, "w": { ".validate": "newData.isNumber()" }, "$x": { ".validate": false } } },
+      "g": { ".write": "auth != null && root.child('rooms').child($code).child('meta/h').val() === auth.uid", "k": { ".validate": "newData.isString() && newData.val().length < 12" }, "seed": { ".validate": "newData.isNumber()" }, "at": { ".validate": "newData.isNumber()" }, "end": { ".validate": "newData.isNumber()" }, "n": { ".validate": "newData.isNumber()" }, "it": { ".validate": "newData.isString() && newData.val().length < 60" }, "$x": { ".validate": false } },
+      "it": { ".write": "auth != null && root.child('rooms').child($code).child('p').child(auth.uid).exists()", ".validate": "newData.isString() && newData.val().length < 60" },
+      "c": { ".write": "auth != null && !newData.exists() && root.child('rooms').child($code).child('meta/h').val() === auth.uid", "$i": { ".write": "auth != null && !data.exists() && newData.val() === auth.uid", ".validate": "$i.length < 6" } },
+      "ev": { "$id": { ".write": "auth != null && ((!data.exists() && newData.child('a').val() === auth.uid) || (!newData.exists() && (data.child('a').val() === auth.uid || root.child('rooms').child($code).child('meta/h').val() === auth.uid)))", ".validate": "newData.hasChildren(['k', 'a', 't'])", "k": { ".validate": "newData.isString() && newData.val().length < 10" }, "a": { ".validate": "newData.isString()" }, "b": { ".validate": "newData.isString() && newData.val().length < 60" }, "v": { ".validate": "newData.isNumber()" }, "t": { ".validate": "newData.val() === now" }, "$x": { ".validate": false } } },
+      "$x": { ".validate": false }
+    } }
+  }
+}

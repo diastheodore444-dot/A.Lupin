@@ -1,0 +1,17 @@
+import { input } from '../core/input';
+import { root, h, esc, key } from '../ui/ui';
+import { COLS, iconAtlas, iconId } from '../gfx/icons';
+import { TAU, rng } from '../core/math';
+
+/** The skill lift: a needle sweeps a ring, tap inside each gold zone to slip an item out. */
+export class LiftGame {
+  zones: { a: number; w: number; st: 0 | 1 | 2 }[] = []; ang = 0; speed: number; streak = 0; perfect = false; private cv: HTMLCanvasElement; private lab: HTMLElement; private pre = 0.28; private t = 0; private fl = 0; private flc = '';
+  constructor(n: number, private icons: string[], hard: number, assist: number, who: string) { const span = TAU * 0.86, step = span / n; for (let i = 0; i < n; i++) { const w = (0.5 - Math.min(0.2, i * 0.045)) * assist / Math.sqrt(hard); this.zones.push({ a: TAU * 0.12 + step * i + rng.range(0.05, Math.max(0.06, step - w - 0.12)), w, st: 0 }); } this.speed = 2.35 * hard; this.cv = h('ring', '', 'canvas') as HTMLCanvasElement; this.cv.width = this.cv.height = 120; this.lab = h('liftlabel sh', `${esc(who)}<br><span class="dim">${input.device === 'touch' ? 'Tap anywhere when the needle is in the gold' : `${key('use')} in the gold &nbsp; ${key('low')} let go`}</span>`); input.tap = 'lift'; root().append(this.cv, this.lab); this.draw(); }
+  update(raw: number, press: boolean): '' | 'hit' | 'miss' | 'fail' | 'done' {
+    this.t += raw; this.fl -= raw; if (this.pre > 0) { this.pre -= raw; this.draw(); return ''; } this.ang += this.speed * raw; let r: '' | 'hit' | 'miss' | 'fail' | 'done' = ''; const z = this.zones.find(q => !q.st); if (press) { if (z && this.ang >= z.a - 0.05 && this.ang <= z.a + z.w + 0.05) { z.st = 1; this.streak++; this.speed *= 1.07; r = 'hit'; this.fl = 0.16; this.flc = '#ffe88a'; } else r = 'fail'; } else if (z && this.ang > z.a + z.w + 0.05) { z.st = 2; r = 'miss'; } if (!r && this.zones.every(q => q.st) && this.ang > this.zones[this.zones.length - 1].a + this.zones[this.zones.length - 1].w * 0.6 + 0.12) { this.perfect = this.zones.every(q => q.st === 1); r = 'done'; } this.draw(); return r;
+  }
+  private draw() {
+    const g = this.cv.getContext('2d')!; g.clearRect(0, 0, 120, 120); g.imageSmoothingEnabled = true; const c = 60, R = 46, A = (a: number) => a - Math.PI / 2; g.lineCap = 'butt'; const arc = (r: number, w: number, a: number, b: number, col: string) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(c, c, r, A(a), A(b)); g.stroke(); }; arc(R, 19, 0, TAU, '#120c24'); arc(R, 14, 0, TAU, '#3a2a78'); arc(R, 14, 0, 0.09, '#6a5ab8'); for (const z of this.zones) { arc(R, 14, z.a, z.a + z.w, z.st === 1 ? '#5fdc8a' : z.st === 2 ? '#6a5a7a' : '#ffc83a'); if (!z.st) arc(R + 4, 3, z.a, z.a + z.w, '#fff1a8'); } const a = A(this.ang); g.strokeStyle = '#120c24'; g.lineWidth = 7; g.beginPath(); g.moveTo(c + Math.cos(a) * 28, c + Math.sin(a) * 28); g.lineTo(c + Math.cos(a) * 58, c + Math.sin(a) * 58); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 3.4; g.stroke(); g.fillStyle = this.fl > 0 ? this.flc : '#1c1340'; g.beginPath(); g.arc(c, c, 25, 0, TAU); g.fill(); const i = this.zones.findIndex(q => !q.st), n = this.icons[i < 0 ? this.icons.length - 1 : i] ?? 'wallet', id = iconId(n), k = 32 + (this.fl > 0 ? 8 : 0); g.drawImage(iconAtlas(), (id % COLS) * 64, Math.floor(id / COLS) * 64, 64, 64, c - k / 2, c - k / 2, k, k);
+  }
+  close() { input.tap = ''; this.cv.remove(); this.lab.remove(); }
+}
